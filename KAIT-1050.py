@@ -9,14 +9,26 @@ import yaml
 from common_utils import compose_email, connect_to_db, tableauLogger
 
 report_name = 'MCAT Student Health - MCXGL24001'
+gc = pygsheets.authorize(service_file='ktp-datasci-py-9ceeec0a3552.json')
+
+
+def read_from_gsheets(sheet_id, tab_name):
+
+    _sheet = gc.open_by_key(sheet_id)
+    _wksheet = _sheet.worksheet('title', tab_name)
+    _df = _wksheet.get_as_df()
+
+    return _df
 
 
 def get_seq_map():
 
-    _seq_map_df = pd.read_csv('sequence_map.csv')
+    # _seq_map_df = pd.read_csv('sequence_map.csv')
+    _seq_map_df = read_from_gsheets(
+        '1Dk4eufwfTK6JSyP3SfZU5CtXMppsvd9MumiLnEfToeE', 'sequence data'
+    )
 
     return _seq_map_df
-
 
 def load_query(file_path):
     with open(file_path, 'r') as fp:
@@ -36,7 +48,7 @@ def calculate_week_number(date):
 
 
 def load_to_gsheets(df_in, sheet_id, tab_name):
-    gc = pygsheets.authorize(service_file='ktp-datasci-py-9ceeec0a3552.json')
+
     sheet = gc.open_by_key(sheet_id)
     worksheet = sheet.worksheet('title', tab_name)
     worksheet.clear()
