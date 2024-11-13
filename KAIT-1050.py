@@ -30,6 +30,7 @@ def get_seq_map():
 
     return _seq_map_df
 
+
 def load_query(file_path):
     with open(file_path, 'r') as fp:
         raw_q = ''.join(fp.readlines())
@@ -179,28 +180,36 @@ def get_sheet_1_data():
         aamc_score_scaled_baseline['product_name'] == 'MCAT Official Prep Practice Exam 1'
     ]
     aamc1 = aamc1[['kbs_enrollment_id', 'scaled_score', 'date_created']]
-    aamc1 = aamc1.rename(columns={'scaled_score': 'AAMC FL1', 'date_created': 'date_created_AAMC1'})
+    aamc1 = aamc1.rename(
+        columns={'scaled_score': 'AAMC FL1', 'date_created': 'date_created_AAMC1'}
+    )
 
     aamc2 = aamc_score_scaled_[
         aamc_score_scaled_['product_name'] == 'MCAT Official Prep Practice Exam 2'
     ]
     aamc2 = aamc2[['kbs_enrollment_id', 'scaled_score', 'date_created']]
 
-    aamc2 = aamc2.rename(columns={'scaled_score': 'AAMC FL2', 'date_created': 'date_created_AAMC2'})
+    aamc2 = aamc2.rename(
+        columns={'scaled_score': 'AAMC FL2', 'date_created': 'date_created_AAMC2'}
+    )
 
     aamc3 = aamc_score_scaled_[
         aamc_score_scaled_['product_name'] == 'MCAT Official Prep Practice Exam 3'
     ]
     aamc3 = aamc3[['kbs_enrollment_id', 'scaled_score', 'date_created']]
 
-    aamc3 = aamc3.rename(columns={'scaled_score': 'AAMC FL3', 'date_created': 'date_created_AAMC3'})
+    aamc3 = aamc3.rename(
+        columns={'scaled_score': 'AAMC FL3', 'date_created': 'date_created_AAMC3'}
+    )
 
     aamc4 = aamc_score_scaled_[
         aamc_score_scaled_['product_name'] == 'MCAT Official Prep Practice Exam 4'
     ]
     aamc4 = aamc4[['kbs_enrollment_id', 'scaled_score', 'date_created']]
 
-    aamc4 = aamc4.rename(columns={'scaled_score': 'AAMC FL4', 'date_created': 'date_created_AAMC4'})
+    aamc4 = aamc4.rename(
+        columns={'scaled_score': 'AAMC FL4', 'date_created': 'date_created_AAMC4'}
+    )
 
     aamc5 = aamc_score_scaled_[
         aamc_score_scaled_['product_name'] == 'MCAT Official Prep Free Practice Exam (Scored)'
@@ -245,7 +254,9 @@ def get_sheet_1_data():
     )
 
     # Adding a column 515+/15+ Goal Score
-    automation_df.insert(automation_df.columns.get_loc('Baseline Score') + 1, '515+/15+ Goal Score', 0)
+    automation_df.insert(
+        automation_df.columns.get_loc('Baseline Score') + 1, '515+/15+ Goal Score', 0
+    )
 
     # Adding values in column 515+/15+ Goal Score
     automation_df['515+/15+ Goal Score'] = np.where(
@@ -355,13 +366,21 @@ def get_sheet_2_data():
     #   however, pandas has native week calculation, and we can do any needed coercion
     #   on the fly when generating the new columns
 
-    mcat_merged['week_bucket'] = mcat_merged['class_start_date'].dt.isocalendar().week
+    #     mcat_merged['week_bucket'] = mcat_merged['class_start_date'].dt.isocalendar().week
 
-    mcat_merged['sequence_week'] = (
-        mcat_merged['date_completed'].astype('datetime64[ns]').dt.isocalendar().week.astype(float)
+    #     mcat_merged['sequence_week'] = (
+    #         mcat_merged['date_completed'].astype('datetime64[ns]').dt.isocalendar().week.astype(float)
+    #     )
+
+    mcat_merged['week_bucket'] = (
+        mcat_merged['class_start_date'].astype('datetime64[ns]').apply(calculate_week_number)
     )
 
-    ###
+    mcat_merged['sequence_week'] = (
+        mcat_merged['date_completed']
+        .astype('datetime64[ns]')
+        .apply(lambda x: calculate_week_number(x) if pd.notna(x) else "")
+    )
 
     # pjd 29 Oct:
     #   here's the final column map - only the DataFrame cols we need, and their translations
