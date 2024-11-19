@@ -29,6 +29,7 @@ SELECT
     pd.person_first_name
     , pd.person_last_name
     , mcat_enr.kbs_enrollment_id
+    , mcat_enr.class_code
     , pd.person_student_id
     , pd.person_email
     , pd.person_entry_date
@@ -39,6 +40,7 @@ INNER JOIN
 GROUP BY
     pd.person_student_id
     , mcat_enr.kbs_enrollment_id
+    , mcat_enr.class_code
     , pd.person_first_name
     , pd.person_last_name
     , pd.person_email
