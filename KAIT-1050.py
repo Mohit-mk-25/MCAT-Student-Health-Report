@@ -42,12 +42,14 @@ def load_query(file_path):
         raw_q = ''.join(fp.readlines())
 
     wilder_query = raw_q.replace('%%', '^^').replace('%', '%%').replace('^^', '%%')
+
     cl_gsheet_code = get_class_codes()
     class_codes = cl_gsheet_code.loc[cl_gsheet_code['Active'] == 1, 'Class code'].dropna().tolist()
     formatted_class_codes = ', '.join(f"'{code}'" for code in class_codes)
-    wilder_query = wilder_query.replace('{{class_code_placeholder}}', formatted_class_codes)
 
-    return wilder_query
+    formatted_query = wilder_query.format(class_code_placeholder=formatted_class_codes)
+
+    return formatted_query
 
 
 def get_data_class_code(data, class_code):
@@ -74,9 +76,9 @@ def get_sheet_1_data():
 
     conn = connect_to_db('redshift_prod')
 
-    aamc_score_query = load_query('KAIT-1050_aamc_scores.sql')
-    query_mcat_all_fl = load_query('KAIT-1050_mcat_all.sql')
-    student_details_query = load_query('KAIT-1050_student_detail.sql')
+    aamc_score_query = load_query('aamc_scores.sql')
+    query_mcat_all_fl = load_query('mcat_all.sql')
+    student_details_query = load_query('student_detail.sql')
 
     mcat_all_fl = pd.read_sql(query_mcat_all_fl, conn)
     mcat_all_fl['kbs_enrollment_id'] = mcat_all_fl['kbs_enrollment_id'].astype(str)
@@ -328,7 +330,7 @@ def get_sheet_1_data():
 def get_sheet_2_data():
 
     conn = connect_to_db('redshift_prod')
-    sql_query_mcat_all = load_query('KAIT_1050_MCXGL24001_MCAT_SHEET2.sql')
+    sql_query_mcat_all = load_query('mcat_activity.sql')
 
     mcat_all_act = pd.read_sql(sql_query_mcat_all, conn)
 
