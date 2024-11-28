@@ -36,6 +36,8 @@ SELECT
     , af.activity_title AS sequence_title
     , af.activity_type
     , af.activity_subtype
+    , max(case when af.status = 'completed' then 1 else 0 end) exam_completed
+
     , MAX(CASE WHEN sf.score_name = 'cars_scaled-score' THEN sf.score_value END) AS cars_score
     , MAX(CASE WHEN sf.score_name = 'psychsoc_scaled-score' THEN sf.score_value END) AS psychsoc_score
     , MAX(CASE WHEN sf.score_name = 'chemphys_scaled-score' THEN sf.score_value END) AS chemphys_score
