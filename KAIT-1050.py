@@ -8,7 +8,8 @@ import pygsheets
 import yaml
 from common_utils import compose_email, connect_to_db, tableauLogger
 
-report_name = 'MCAT Student Health - MCXGL24001'
+report_name = 'MCAT Student Health'
+
 gc = pygsheets.authorize(service_file='ktp-datasci-py-9ceeec0a3552.json')
 
 

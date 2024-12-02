@@ -6,6 +6,9 @@ __pycache__/
 # C extensions
 *.so
 
+# secrets
+ktp-datasci-py-9ceeec0a3552.json
+
 # Environments
 .env
 .venv
