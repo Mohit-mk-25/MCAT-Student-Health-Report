@@ -31,6 +31,7 @@ SELECT
     mcat_enr.class_code
     , flt.kaplan_user_id
     , mcat_enr.kbs_enrollment_id
+    , mcat_enr.enroll_start_date
     , mcat_enr.class_code
     , flt.exam_result_id
     , flt.product_name
@@ -94,4 +95,5 @@ GROUP BY
     , flt.kaplan_user_id
     , mcat_enr.kbs_enrollment_id
     , flt.exam_result_id
-    , flt.product_name;
+    , flt.product_name
+    , mcat_enr.enroll_start_date
