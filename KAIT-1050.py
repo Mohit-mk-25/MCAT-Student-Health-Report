@@ -336,6 +336,7 @@ def get_sheet_2_data():
     sql_query_mcat_all = load_query('mcat_activity.sql')
 
     mcat_all_act = pd.read_sql(sql_query_mcat_all, conn)
+    mcat_all_act=mcat_all_act[mcat_all_act["status"]=="completed"]
     mcat_all_act = mcat_all_act[mcat_all_act["date_created"] > mcat_all_act["enroll_start_date"]]
     init_date_cols = [col for col in mcat_all_act.columns.to_list() if 'date' in col]
 

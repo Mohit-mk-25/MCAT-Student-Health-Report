@@ -32,6 +32,7 @@ SELECT
     , datediff(DAY, mcat_enr.enroll_start_date, actf.date_created) AS days_from_start
     , actf.date_created
     , actf.date_completed
+    , actf.status
     , mcat_enr.class_start_date
     , actf.activity_name sequence_name
     , actf.activity_title sequence_title
