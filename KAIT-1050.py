@@ -82,6 +82,8 @@ def get_sheet_1_data():
     student_details_query = load_query('student_detail.sql')
 
     mcat_all_fl = pd.read_sql(query_mcat_all_fl, conn)
+    mcat_all_fl=mcat_all_fl[mcat_all_fl["exam_completed"]==1]
+    mcat_all_fl = mcat_all_fl[mcat_all_fl["date_created"] > mcat_all_fl["enroll_start_date"]]
     mcat_all_fl['kbs_enrollment_id'] = mcat_all_fl['kbs_enrollment_id'].astype(str)
 
     mcat_all_fl['scaled_score'] = (
@@ -98,7 +100,8 @@ def get_sheet_1_data():
     student_details_df['kbs_enrollment_id'] = student_details_df['kbs_enrollment_id'].astype(str)
 
     aamc_score_scaled = pd.read_sql(aamc_score_query, conn)
-
+    aamc_score_scaled=aamc_score_scaled[aamc_score_scaled["exam_completed"]==1]
+    aamc_score_scaled = aamc_score_scaled[aamc_score_scaled["date_created"] > aamc_score_scaled["enroll_start_date"]]    
     aamc_score_scaled['kbs_enrollment_id'] = aamc_score_scaled['kbs_enrollment_id'].astype(str)
 
     aamc_score_scaled_baseline = aamc_score_scaled.loc[
@@ -334,7 +337,8 @@ def get_sheet_2_data():
     sql_query_mcat_all = load_query('mcat_activity.sql')
 
     mcat_all_act = pd.read_sql(sql_query_mcat_all, conn)
-
+    mcat_all_act=mcat_all_act[mcat_all_act["status"]=="completed"]
+    mcat_all_act = mcat_all_act[mcat_all_act["date_created"] > mcat_all_act["enroll_start_date"]]
     init_date_cols = [col for col in mcat_all_act.columns.to_list() if 'date' in col]
 
     enr_rollup_df = mcat_all_act.groupby(['kbs_enrollment_id']).agg(
