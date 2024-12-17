@@ -344,6 +344,8 @@ def get_sheet_2_data():
     mcat_all_act = mcat_all_act[mcat_all_act['status'] == 'completed']
     mcat_all_act = mcat_all_act[mcat_all_act['date_created'] >= mcat_all_act['enroll_start_date']]
 
+    mcat_all_act.to_csv('./archive/mcat_all_act__snapshot.csv', index=False)
+
     init_date_cols = [col for col in mcat_all_act.columns.to_list() if 'date' in col]
 
     enr_rollup_df = mcat_all_act.groupby(['kbs_enrollment_id']).agg(
