@@ -29,7 +29,6 @@ SELECT
     mcat_enr.class_code
     , actf.business_enrollment_id kbs_enrollment_id
     , mcat_enr.enroll_start_date
-    , datediff(DAY, mcat_enr.enroll_start_date, actf.date_created) AS days_from_start
     , actf.date_created
     , actf.date_completed
     , actf.status
@@ -44,6 +43,7 @@ SELECT
     , actf.total_scored_items_answered_correct
     , ca.profile_id kaplan_user_id
     , actf.activity_id sequence_id
+    , actf.total_scored_items_time_elapsed
 FROM kna.student_performance.activity_fact actf
 JOIN kaptest_common.course_access ca
     ON ca.enrollment_id = actf.business_enrollment_id

@@ -54,7 +54,7 @@ def load_query(file_path):
 
 
 def get_data_class_code(data, class_code):
-    return data[data['class_code'] == class_code]
+    return data[data['class_code'].isin(class_code)]
 
 
 def calculate_week_number(date):
@@ -74,9 +74,7 @@ def load_to_gsheets(df_in, sheet_id, tab_name):
 
 
 def get_sheet_1_data():
-
     conn = connect_to_db('redshift_prod')
-
     aamc_score_query = load_query('aamc_scores.sql')
     query_mcat_all_fl = load_query('mcat_all.sql')
     student_details_query = load_query('student_detail.sql')
@@ -86,7 +84,8 @@ def get_sheet_1_data():
     mcat_all_fl = mcat_all_fl[mcat_all_fl['exam_completed'] == 1]
     mcat_all_fl = mcat_all_fl[mcat_all_fl['date_created'] >= mcat_all_fl['enroll_start_date']]
     mcat_all_fl['kbs_enrollment_id'] = mcat_all_fl['kbs_enrollment_id'].astype(str)
-
+    #print(mcat_all_fl.shape)
+    
     mcat_all_fl['scaled_score'] = (
         pd.to_numeric(mcat_all_fl['cars_score'], errors='coerce').fillna(0)
         + pd.to_numeric(mcat_all_fl['psychsoc_score'], errors='coerce').fillna(0)
@@ -97,10 +96,11 @@ def get_sheet_1_data():
     )
 
     student_details_df = pd.read_sql(student_details_query, conn)
-
+    #print(student_details_df.shape)
     student_details_df['kbs_enrollment_id'] = student_details_df['kbs_enrollment_id'].astype(str)
 
     aamc_score_scaled = pd.read_sql(aamc_score_query, conn)
+    #print(aamc_score_scaled.shape)
     aamc_score_scaled = aamc_score_scaled[aamc_score_scaled['exam_completed'] == 1]
     aamc_score_scaled = aamc_score_scaled[
         aamc_score_scaled['date_created'] >= aamc_score_scaled['enroll_start_date']
@@ -161,6 +161,7 @@ def get_sheet_1_data():
     automation_df = pd.merge(automation_df, mcat_fl_3, on='kbs_enrollment_id', how='left')
     automation_df = pd.merge(automation_df, mcat_fl_4, on='kbs_enrollment_id', how='left')
     automation_df = pd.merge(automation_df, mcat_fl_5, on='kbs_enrollment_id', how='left')
+    #print(automation_df.shape)
 
     automation_df = automation_df.drop_duplicates(subset='person_student_id', keep='last')
 
@@ -219,7 +220,7 @@ def get_sheet_1_data():
     automation_df = pd.merge(automation_df, aamc3, on='kbs_enrollment_id', how='left')
     automation_df = pd.merge(automation_df, aamc4, on='kbs_enrollment_id', how='left')
     automation_df = pd.merge(automation_df, aamc5, on='kbs_enrollment_id', how='left')
-
+    #print(automation_df.shape)
     automation_df['Baseline Score'] = automation_df['AAMC FL1']
 
     automation_df['515+/15+ Goal Score'] = np.where(
@@ -285,7 +286,6 @@ def get_sheet_1_data():
     )
 
     col_map = {
-        'class_code': 'class_code',
         'person_first_name': 'First Name',
         'person_last_name': 'Last Name',
         'kbs_enrollment_id': 'Enrollment ID',
@@ -324,6 +324,7 @@ def get_sheet_1_data():
         'date_created_AAMC3': 'Date created AAMC3',
         'date_created_AAMC4': 'Date created AAMC4',
         'date_created_AAMC5': 'Date created AAMC5',
+        'class_code': 'class_code'
     }
 
     automation_df = automation_df.rename(columns=col_map)[col_map.values()]
@@ -335,19 +336,73 @@ def get_sheet_1_data():
 
 
 def get_sheet_2_data():
-
     conn = connect_to_db('redshift_prod')
     sql_query_mcat_all = load_query('mcat_activity.sql')
+    sql_query_aamc_score = load_query('aamc_scores.sql')
+    sql_quiz_score = load_query('mcat_quiz.sql')
+    quiz_score = pd.read_sql(sql_quiz_score,conn)
+    mcat_act_raw = pd.read_sql(sql_query_mcat_all, conn)
+    aamc_score_all = pd.read_sql(sql_query_aamc_score,conn)
 
-    mcat_all_act = pd.read_sql(sql_query_mcat_all, conn)
+    mcat_act_raw = mcat_act_raw[mcat_act_raw['status'] == 'completed']
+    mcat_act_raw = mcat_act_raw[mcat_act_raw['date_created'] >= mcat_act_raw['enroll_start_date']]
+    init_date_cols = [col for col in mcat_act_raw.columns.to_list() if 'date' in col]
 
-    mcat_all_act = mcat_all_act[mcat_all_act['status'] == 'completed']
-    mcat_all_act = mcat_all_act[mcat_all_act['date_created'] >= mcat_all_act['enroll_start_date']]
-
-    mcat_all_act.to_csv('./archive/mcat_all_act__snapshot.csv', index=False)
-
-    init_date_cols = [col for col in mcat_all_act.columns.to_list() if 'date' in col]
-
+    ## Adding more data for AAMC and quiz scores related items - start
+    quiz_score = quiz_score[quiz_score['date_created'] >= quiz_score['enroll_start_date']]
+    aamc_score_all = aamc_score_all[aamc_score_all['date_created'] >= aamc_score_all['enroll_start_date']]
+    
+    req_mcat_act = mcat_act_raw[~((mcat_act_raw["activity_subtype"] == "aamc") & (mcat_act_raw["activity_type"] == "test"))]
+    
+    score_append_baseline = aamc_score_all[aamc_score_all["product_name"] == "MCAT Official Prep Practice Exam 1"]
+    score_append_baseline = score_append_baseline.loc[score_append_baseline.groupby(["kbs_enrollment_id","product_name"])["date_created"].idxmin()]
+    
+    score_append_Rest = aamc_score_all[aamc_score_all["product_name"] != "MCAT Official Prep Practice Exam 1"]
+    score_append_Rest = score_append_Rest.loc[score_append_Rest.groupby(["kbs_enrollment_id","product_name"])["date_created"].idxmax()]
+    
+    score_append_all = pd.concat([score_append_baseline,score_append_Rest],axis=0,ignore_index=True)
+    
+    score_append_all["date_completed"] = score_append_all["date_created"]
+    score_append_all["sequence_name"] = ""
+    score_append_all["activity_type"] = "aamc"
+    score_append_all["activity_subtype"] = "aamc-fl"
+    score_append_all["total_items"] = score_append_all["total_scored_items"]
+    
+    col_map_to_act = {
+        'class_code':'class_code',
+        'kbs_enrollment_id':'kbs_enrollment_id',
+        'enroll_start_date':'enroll_start_date',
+        'date_created':'date_created',
+        'date_completed':'date_completed',
+        'exam_completed':'status',
+        'class_start_date':'class_start_date',
+        'sequence_name':'sequence_name',
+        'product_name':'sequence_title',
+        'activity_type':'activity_type',
+        'activity_subtype':'activity_subtype',
+        'total_items':'total_items',
+        'total_scored_items':'total_scored_items',
+        'total_scored_items_answered':'total_scored_items_answered',
+        'total_items_answered_correct':'total_scored_items_answered_correct',
+        'kaplan_user_id':'kaplan_user_id',
+        'exam_result_id':'sequence_id',
+        'total_scored_items_time_elapsed':'total_scored_items_time_elapsed'
+    }
+    score_append_all = score_append_all.rename(columns=col_map_to_act)[col_map_to_act.values()]
+    
+    quiz_score["date_completed"] = quiz_score["date_created"]
+    quiz_score["sequence_name"] = ""
+    quiz_score["activity_type"] = "aamc-test"
+    quiz_score["activity_subtype"] = "aamc-test"
+    quiz_score["exam_completed"] = "completed"
+    quiz_score["total_items"] = quiz_score["total_scored_items"]
+    
+    quiz_score = quiz_score.rename(columns=col_map_to_act)[col_map_to_act.values()]
+    
+    mcat_all_act = pd.concat([req_mcat_act,score_append_all,quiz_score],axis=0,ignore_index=True)
+    mcat_all_act['kbs_enrollment_id'] = mcat_all_act['kbs_enrollment_id'].astype(int)
+    ## Adding more data for AAMC and quiz scores related items - End
+    
     enr_rollup_df = mcat_all_act.groupby(['kbs_enrollment_id']).agg(
         enr_total_scored=('total_scored_items', np.sum),
         enr_total_answ=('total_scored_items_answered', np.sum),
@@ -357,7 +412,7 @@ def get_sheet_2_data():
     seq_map_df = get_sequence_map()
 
     mcat_merged = mcat_all_act.merge(enr_rollup_df, on='kbs_enrollment_id', how='inner')
-    mcat_merged = mcat_merged.merge(seq_map_df, on='sequence_name', how='inner')
+    mcat_merged = mcat_merged.merge(seq_map_df, on='sequence_name', how='left')
 
     mcat_merged['week_bucket'] = (
         mcat_merged['class_start_date'].astype('datetime64[ns]').apply(calculate_week_number)
@@ -370,7 +425,6 @@ def get_sheet_2_data():
     )
 
     col_map = {
-        'class_code': 'class_code',
         'kbs_enrollment_id': 'KBS Enrollment ID',
         'enroll_start_date': 'Enroll Start Date',
         'date_completed': 'Sequence Date Completed',
@@ -389,6 +443,8 @@ def get_sheet_2_data():
         'enr_total_scored': 'Enroll Questions',
         'enr_total_answ': 'Enroll Questions Answered',
         'enr_sequences': 'Enroll Sequences',
+        'total_scored_items_time_elapsed':'total_scored_items_time_elapsed',
+        'class_code': 'class_code',
     }
 
     merged_df_mcat_all = mcat_merged.rename(columns=col_map)[col_map.values()]
@@ -426,9 +482,15 @@ def main():
 
     # Automation Process
     cl_gsheet_code = get_class_codes()
+    cl_gsheet_code=cl_gsheet_code[cl_gsheet_code["Active"]==1]
+    class_code_sheet_df = (
+        cl_gsheet_code.groupby('Sheet ID')['Class code']
+        .apply(list)
+        .reset_index(name='Class Codes')
+    )
 
-    class_codes = cl_gsheet_code.loc[cl_gsheet_code['Active'] == 1, 'Class code'].dropna().tolist()
-    gsheet_ids = cl_gsheet_code.loc[cl_gsheet_code['Active'] == 1, 'Sheet ID'].dropna().tolist()
+    class_codes = class_code_sheet_df['Class Codes'].dropna()
+    gsheet_ids = class_code_sheet_df['Sheet ID'].dropna()
 
     data_scaled_score = get_sheet_1_data()
     data_mcat_act_all = get_sheet_2_data()
@@ -440,10 +502,10 @@ def main():
 
         data_scaled_score_filtered = get_data_class_code(data_scaled_score, cl_code)
 
-        data_scaled_score_filtered = data_scaled_score_filtered.drop(columns=['class_code'])
+        # data_scaled_score_filtered = data_scaled_score_filtered.drop(columns=['class_code'])
 
         data_mcat_act_all_filtered = get_data_class_code(data_mcat_act_all, cl_code)
-        data_mcat_act_all_filtered = data_mcat_act_all_filtered.drop(columns=['class_code'])
+        # data_mcat_act_all_filtered = data_mcat_act_all_filtered.drop(columns=['class_code'])
 
         s1_tab = 'Sheet1_IMPORTRANGE'
         s2_tab = 'Sheet2_IMPORTED_Tableau'

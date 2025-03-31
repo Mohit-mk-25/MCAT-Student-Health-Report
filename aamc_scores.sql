@@ -6,6 +6,7 @@ WITH mcat_enr AS (
         , ph.expiration_date AS enroll_exp_date
         , prod.product_name || ' [' || product_code || ']' AS product
         , cl.code AS class_code
+        , cl.start_date AS class_start_date
         , ROW_NUMBER() OVER (PARTITION BY ca.profile_id ORDER BY
             CASE WHEN prod.product_type = 'TUTORING' 
                  THEN 1 ELSE 0 END DESC
@@ -32,7 +33,7 @@ SELECT
     , flt.kaplan_user_id
     , mcat_enr.kbs_enrollment_id
     , mcat_enr.enroll_start_date
-    , mcat_enr.class_code
+    , mcat_enr.class_start_date
     , flt.exam_result_id
     , flt.product_name
     , min(flt.exam_result_created_at) AS date_created
@@ -79,6 +80,11 @@ SELECT
             ELSE 0
         END
     ) AS total_scored_items_ans_over_5_sec
+    , SUM(CASE 
+            WHEN flt.user_answer = flt.correct_answer THEN 1
+            ELSE 0
+        END) AS total_items_answered_correct
+        
 FROM kna.raw_aamc.vw_exam_result flt
 JOIN mcat_enr
     ON flt.kaplan_user_id = mcat_enr.kaplan_user_id
@@ -97,3 +103,4 @@ GROUP BY
     , flt.exam_result_id
     , flt.product_name
     , mcat_enr.enroll_start_date
+    , mcat_enr.class_start_date
