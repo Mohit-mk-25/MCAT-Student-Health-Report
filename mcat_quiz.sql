@@ -27,7 +27,7 @@ WITH mcat_enr AS (
     kbs_ess.class cl ON ph.class_id = cl.id
   WHERE
     prod.program = 'MCAT'
-    AND ph.status NOT IN ('Drop', 'Freeze')
+    -- AND ph.status NOT IN ('Drop', 'Freeze')
     AND ph.id NOT IN (
       SELECT transaction.purchase_id FROM kbs_so.transaction
       WHERE transaction.code = '476'

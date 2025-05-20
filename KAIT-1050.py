@@ -362,6 +362,8 @@ def get_sheet_2_data():
     aamc_score_all = pd.read_sql(sql_query_aamc_score, conn)
 
     mcat_act_raw = mcat_act_raw[mcat_act_raw['status'] == 'completed']
+    aamc_score_all = aamc_score_all[aamc_score_all["exam_completed"] == 1]
+
     mcat_act_raw = mcat_act_raw[
         mcat_act_raw['date_created'] >= mcat_act_raw['enroll_start_date']
     ]
@@ -403,7 +405,7 @@ def get_sheet_2_data():
     )
 
     score_append_all['date_completed'] = score_append_all['date_created']
-    score_append_all['sequence_name'] = ""
+    score_append_all['sequence_name'] = score_append_all["product_name"]
     score_append_all['activity_type'] = 'aamc'
     score_append_all['activity_subtype'] = 'aamc-fl'
     score_append_all['total_items'] = score_append_all['total_scored_items']
@@ -433,7 +435,7 @@ def get_sheet_2_data():
     ]
 
     quiz_score['date_completed'] = quiz_score['date_created']
-    quiz_score['sequence_name'] = ""
+    quiz_score['sequence_name'] = quiz_score['sequence_title']
     quiz_score['activity_type'] = 'aamc-test'
     quiz_score['activity_subtype'] = 'aamc-test'
     quiz_score['exam_completed'] = 'completed'

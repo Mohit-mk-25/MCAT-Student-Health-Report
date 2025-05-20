@@ -25,7 +25,7 @@ mcat_enr AS (
     ON ph.class_id = cl.id
   WHERE
     prod.program = 'MCAT'
-    AND ph.status NOT IN ('Drop', 'Freeze')
+    -- AND ph.status NOT IN ('Drop', 'Freeze')
     AND ph.id NOT IN (
       SELECT transaction.purchase_id FROM kbs_so.transaction
       WHERE transaction.code = '476'
@@ -58,4 +58,5 @@ INNER JOIN kaptest_common.course_access ca
   ON actf.business_enrollment_id = ca.enrollment_id
 INNER JOIN mcat_enr
   ON ca.enrollment_id = mcat_enr.kbs_enrollment_id
+  AND actf.status = 'completed'
 WHERE actf.business_system_id = 'KBS';

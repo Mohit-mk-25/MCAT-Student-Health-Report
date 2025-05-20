@@ -26,7 +26,7 @@ WITH mcat_enr AS (
     kbs_ess.class cl ON ph.class_id = cl.id
   WHERE
     prod.program = 'MCAT'
-    AND ph.status NOT IN ('Drop', 'Freeze')
+    -- AND ph.status NOT IN ('Drop', 'Freeze')
     AND ph.id NOT IN (
       SELECT transaction.purchase_id FROM kbs_so.transaction
       WHERE transaction.code = '476'
@@ -94,6 +94,7 @@ SELECT
 FROM kna.raw_aamc.vw_exam_result flt
 INNER JOIN mcat_enr
   ON flt.kaplan_user_id = mcat_enr.kaplan_user_id
+  AND flt.state = 'complete'
 WHERE
   flt.product_name IN (
     'MCAT Official Prep Practice Exam 1'
